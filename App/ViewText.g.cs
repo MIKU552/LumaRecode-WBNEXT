@@ -87,6 +87,7 @@ internal static class ViewText
         ("PreviewModeNote", "Text", "SDR 预览"),
         ("ClosePreview", "Content", "关闭"),
         ("FrameSeek", "AutomationProperties.Name", "预览帧"),
+        ("PlayPause", "Content", "播放"),
         ("PreviousFrame", "Content", "上一帧"),
         ("NextFrame", "Content", "下一帧"),
         ("SetTrimStart", "Content", "设为起始帧"),

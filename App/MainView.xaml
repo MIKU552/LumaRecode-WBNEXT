@@ -219,16 +219,20 @@
         <Border Grid.Row="1" Background="Black" CornerRadius="8" MinHeight="240">
           <Grid>
             <Image x:Name="FramePreview" Stretch="Uniform" />
+            <!-- Playing uses the proxy file; the still above covers the moments before it exists. -->
+            <MediaPlayerElement x:Name="PreviewPlayer" Stretch="Uniform" AreTransportControlsEnabled="False"
+                                AutoPlay="False" Visibility="Collapsed" />
             <ProgressRing x:Name="PreviewBusy" Width="36" Height="36" IsActive="False" />
           </Grid>
         </Border>
         <Slider x:Name="FrameSeek" Grid.Row="2" Minimum="1" Maximum="2" Value="1" StepFrequency="1" SnapsTo="StepValues" IsEnabled="False" AutomationProperties.Name="预览帧" />
         <Grid x:Name="FrameNavigation" Grid.Row="3" ColumnSpacing="12">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-          <Button x:Name="PreviousFrame" Content="上一帧" />
-          <Button x:Name="NextFrame" Grid.Column="1" Content="下一帧" />
-          <Button x:Name="SetTrimStart" Grid.Column="2" Content="设为起始帧" />
-          <Button x:Name="SetTrimEnd" Grid.Column="3" Content="设为末尾帧" HorizontalAlignment="Left" />
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <Button x:Name="PlayPause" Content="播放" MinWidth="88" />
+          <Button x:Name="PreviousFrame" Grid.Column="1" Content="上一帧" />
+          <Button x:Name="NextFrame" Grid.Column="2" Content="下一帧" />
+          <Button x:Name="SetTrimStart" Grid.Column="3" Content="设为起始帧" />
+          <Button x:Name="SetTrimEnd" Grid.Column="4" Content="设为末尾帧" HorizontalAlignment="Left" />
         </Grid>
         <TextBox x:Name="FrameNumber" Grid.Row="4" Header="跳到（帧号，或 00:01:23.12）" Text="1" MinWidth="240"
                  HorizontalAlignment="Left" />

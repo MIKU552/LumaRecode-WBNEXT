@@ -27,6 +27,11 @@ public sealed partial class MainWindow
     private bool MotionImage => Control<CheckBox>("IncludeMotion").IsChecked == true;
     private int selectedFrame;
     private FrameStrip? strip;
+    private FrameProxy? proxy;
+    private Task? proxyBuild;
+    private Microsoft.UI.Xaml.Controls.MediaPlayerElement? playerElement;
+    private Windows.Media.Playback.MediaPlayer? player;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? playTimer;
     private Task? stripBuild;
     private long lastPreviewMs;
     private long lastPreviewTick;
@@ -91,7 +96,9 @@ public sealed partial class MainWindow
             UpdateFramePresentation();
         };
         var seek = Control<Slider>("FrameSeek");
-        seek.ValueChanged += (_, args) => ChangePreviewFrame((int)Math.Round(args.NewValue) - 1);
+        seek.ValueChanged += (_, args) => OnSeekChanged((int)Math.Round(args.NewValue) - 1);
+        Control<Button>("PlayPause").IsEnabled = false;
+        Control<Button>("PlayPause").Click += (_, _) => TogglePlayback();
         // Lifting the thumb asks for the exact frame, whatever the strip showed.
         seek.PointerReleased += (_, _) =>
         {
@@ -109,8 +116,8 @@ public sealed partial class MainWindow
             }
         };
         frameNumber.LostFocus += (_, _) => CommitFrameInput();
-        Control<Button>("PreviousFrame").Click += (_, _) => ChangePreviewFrame(SelectedFrame - 1);
-        Control<Button>("NextFrame").Click += (_, _) => ChangePreviewFrame(SelectedFrame + 1);
+        Control<Button>("PreviousFrame").Click += (_, _) => StepFrame(-1);
+        Control<Button>("NextFrame").Click += (_, _) => StepFrame(1);
         Control<Button>("ClosePreview").Click += (_, _) =>
         {
             Control<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("ShowPreview").IsChecked = false;
@@ -188,6 +195,10 @@ public sealed partial class MainWindow
         stripBuild = null;
         strip?.Dispose();
         strip = null;
+        StopPlayback();
+        proxyBuild = null;
+        proxy?.Dispose();
+        proxy = null;
         frameUiUpdating = true;
         Control<Image>("FramePreview").Source = null;
         Control<TextBlock>("PreviewStatus").Text = "";
@@ -295,6 +306,159 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Reads the frame box: a number, or a time such as <c>00:01:23.12</c>.</summary>
+    /// <summary>One step is one frame at the timeline's own rate, not a guessed one.</summary>
+    private void StepFrame(int delta)
+    {
+        StopPlayback();
+        ChangePreviewFrame(SelectedFrame + delta);
+    }
+
+    /// <summary>The slider drives the player while it has one, and the renderer otherwise.</summary>
+    private void OnSeekChanged(int frame)
+    {
+        if (frameTimeline is null)
+        {
+            return;
+        }
+        frame = Math.Clamp(frame, 0, frameTimeline.Count - 1);
+        if (player?.PlaybackSession is { PlaybackState: Windows.Media.Playback.MediaPlaybackState.Playing })
+        {
+            selectedFrame = frame;
+            SeekPlayerTo(frame);
+            UpdateFrameSelection();
+            return;
+        }
+        ChangePreviewFrame(frame);
+        SeekPlayerTo(SelectedFrame);
+    }
+
+    /// <summary>Creates the player once and keeps its picture behind the still until it has a source.</summary>
+    private void EnsurePlayer()
+    {
+        if (player is not null)
+        {
+            return;
+        }
+        playerElement = Control<Microsoft.UI.Xaml.Controls.MediaPlayerElement>("PreviewPlayer");
+        player = new Windows.Media.Playback.MediaPlayer { AutoPlay = false };
+        playerElement.SetMediaPlayer(player);
+        playTimer = DispatcherQueue.CreateTimer();
+        playTimer.Interval = TimeSpan.FromMilliseconds(100);
+        playTimer.Tick += (_, _) => FollowPlayback();
+    }
+
+    /// <summary>Builds the proxy in the background, then hands it to the player.</summary>
+    private async Task BuildProxyAsync(MediaInfo source, FrameTimeline timeline)
+    {
+        try
+        {
+            EnsurePlayer();
+            Control<TextBlock>("PreviewStatus").Text = L.T("正在生成预览代理…");
+            var built = await FrameProxy.CreateAsync(ConversionClient.Engine, ToolsObject(), source, timeline,
+                SelectedImageOptions(), 720);
+            if (!ReferenceEquals(sourceMedia, source) || player is null)
+            {
+                built.Dispose();
+                return;
+            }
+            proxy?.Dispose();
+            proxy = built;
+            player.Source = Windows.Media.Core.MediaSource.CreateFromUri(new Uri(built.Path));
+            Control<Button>("PlayPause").IsEnabled = true;
+            Control<MediaPlayerElement>("PreviewPlayer").Visibility = Visibility.Visible;
+            Control<Image>("FramePreview").Visibility = Visibility.Collapsed;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error)
+        {
+            // No proxy only means no continuous playback; stepping still works.
+            previewError = error.Message;
+        }
+        finally
+        {
+            proxyBuild = null;
+            UpdateFrameSelection();
+        }
+    }
+
+    private void TogglePlayback()
+    {
+        EnsurePlayer();
+        if (player?.PlaybackSession is not { } session || proxy is null)
+        {
+            return;
+        }
+        if (session.PlaybackState == Windows.Media.Playback.MediaPlaybackState.Playing)
+        {
+            // The proxy is the same colour pipeline, so its paused frame is the picture.
+            player.Pause();
+            Control<Button>("PlayPause").Content = L.T("播放");
+            playTimer?.Stop();
+            return;
+        }
+        SeekPlayerTo(SelectedFrame);
+        player.Play();
+        Control<Button>("PlayPause").Content = L.T("暂停");
+        playTimer?.Start();
+    }
+
+    private void StopPlayback()
+    {
+        playTimer?.Stop();
+        if (player?.PlaybackSession is { } session && session.PlaybackState == Windows.Media.Playback.MediaPlaybackState.Playing)
+        {
+            player.Pause();
+        }
+        if (player is not null)
+        {
+            Control<Button>("PlayPause").Content = L.T("播放");
+        }
+    }
+
+    private void SeekPlayerTo(int frame)
+    {
+        if (player?.PlaybackSession is not { } session || proxy is null || frameTimeline is null)
+        {
+            return;
+        }
+        var seconds = Math.Clamp(frameTimeline.Position(frame), 0, Math.Max(0, proxy.Duration - 0.05));
+        session.Position = TimeSpan.FromSeconds(seconds);
+    }
+
+    /// <summary>While playing, the timeline follows the player rather than the other way round.</summary>
+    private void FollowPlayback()
+    {
+        if (player?.PlaybackSession is not { } session || frameTimeline is not { } timeline)
+        {
+            return;
+        }
+        if (session.PlaybackState != Windows.Media.Playback.MediaPlaybackState.Playing)
+        {
+            playTimer?.Stop();
+            Control<Button>("PlayPause").Content = L.T("播放");
+            return;
+        }
+        var seconds = session.Position.TotalSeconds;
+        var frame = timeline.Count <= 1 ? 0 : (int)Math.Round(seconds / Math.Max(1e-6, timeline.Duration) * (timeline.Count - 1));
+        frame = Math.Clamp(frame, 0, timeline.Count - 1);
+        if (frame == selectedFrame)
+        {
+            return;
+        }
+        selectedFrame = frame;
+        frameUiUpdating = true;
+        try
+        {
+            Control<Slider>("FrameSeek").Value = frame + 1;
+            Control<TextBox>("FrameNumber").Text = (frame + 1).ToString();
+        }
+        finally
+        {
+            frameUiUpdating = false;
+        }
+        UpdateFrameSelection();
+    }
+
     /// <summary>One pass over the clip, then dragging is a file swap instead of a decode.</summary>
     private async Task BuildStripAsync(MediaInfo source, FrameTimeline timeline)
     {
@@ -479,6 +643,10 @@ public sealed partial class MainWindow
                     if (strip is null && stripBuild is null && frameTimeline is { } stripTimeline)
                     {
                         stripBuild = BuildStripAsync(source, stripTimeline);
+                    }
+                    if (proxy is null && proxyBuild is null && frameTimeline is { } proxyTimeline)
+                    {
+                        proxyBuild = BuildProxyAsync(source, proxyTimeline);
                     }
                 }, cancellation),
                 (error, cancellation) => OnPreviewUiAsync(() =>
