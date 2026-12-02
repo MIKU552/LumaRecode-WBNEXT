@@ -146,7 +146,7 @@ macOS 版是同一个可执行文件的终端入口，只有下面几条；`pres
 | `-o PATH`、`--overwrite`、`--skip-existing` | 输出路径、确认覆盖或跳过已有文件 |
 | `--dry-run` | 输出图片和视频范围信息 |
 
-动态照片保存为单个 `MP.jpg` 文件。HDR 图片要求 HDR、Log 或 RAW 素材；输出格式与 Google 规范见 [README](../../README.md#预览裁剪与图片)。
+动态照片保存为单个 `MP.jpg` 文件。HDR 图片要求 HDR、Log 或 RAW 素材；输出格式与 Google 规范见 [README](../../README.md#预览与播放)。
 
 ## 批量、输出与覆盖
 

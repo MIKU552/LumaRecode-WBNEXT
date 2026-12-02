@@ -137,7 +137,7 @@ Frame and time ranges are mutually exclusive and cannot be combined with `--dura
 | `-o PATH`, `--overwrite`, `--skip-existing` | Destination and existing-file policy |
 | `--dry-run` | Report image selection and video range |
 
-Motion Photos use one `MP.jpg` file. HDR stills require HDR, Log or RAW footage. See [Preview, trimming and images](../readme/en.md#preview-trimming-and-images) for formats and Google specifications.
+Motion Photos use one `MP.jpg` file. HDR stills require HDR, Log or RAW footage. See [Preview and playback](../readme/en.md#preview-and-playback) for formats and Google specifications.
 
 ## Batch and destination policy
 

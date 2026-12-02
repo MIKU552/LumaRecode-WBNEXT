@@ -1,170 +1,164 @@
 <p align="center">
   <img src="../../Brand/LumaRecode.svg" width="104" height="104" alt="Icono de LumaRecode" />
 </p>
-<h1 align="center">映码 · LumaRecode WBNEXT</h1>
+<h1 align="center">LumaRecode WBNEXT</h1>
 
 [简体中文](../../README.md) | [English](en.md) | [日本語](ja.md) | Español
 
-> **Vista previa de la reescritura WBNEXT**: esta rama es una reescritura multiplataforma independiente basada en [LumaRecode 4.4.3](https://github.com/MIKU552/LumaRecode), desarrollada con WorkBuddy (DeepSeek-V4.1-Flash-1017, razonamiento alto, contexto de 1M). **No es una versión oficial** y no hereda el soporte del proyecto original. Los paquetes están en [Releases](https://github.com/MIKU552/LumaRecode-WBNEXT/releases); el avance se registra en el [registro de la reescritura (chino e inglés)](../refactor/README.md#english).
+Herramienta de transcodificación de vídeo y conversión de color para Windows y macOS. Las reglas, los parámetros y las decisiones de color viven en un único núcleo en Rust, y cada plataforma tiene su propio front end nativo: WinUI 3 en Windows, una aplicación SwiftUI y una línea de comandos en macOS. La codificación y la decodificación son de FFmpeg.
 
-Herramienta de transcodificación de vídeo y conversión de color para Windows 11, desarrollada con C# y .NET. LumaRecode ofrece una interfaz nativa WinUI 3 y una línea de comandos para FFmpeg, con compresión de vídeo, conversión de Log de cámara a HDR / SDR y de HDR a SDR.
+> **WBNEXT es una reescritura, no una versión oficial del proyecto original.** Parte de [LumaRecode 4.4.3](https://github.com/MIKU552/LumaRecode), con 219 confirmaciones fusionadas en `main` y la etiqueta `v5.1.1`. La reescritura contó con la asistencia de WorkBuddy; los paquetes están en [Releases](https://github.com/MIKU552/LumaRecode-WBNEXT/releases) y el registro por etapas en las [notas de implementación (chino e inglés)](../refactor/README.md#english).
 
-[Descargar](https://github.com/MIKU552/LumaRecode/releases/latest) · [Documentación (chino e inglés)](../README.md#english) · [Línea de comandos](../cli/es.md) · [Historial de cambios (chino e inglés)](../../CHANGELOG.md#english)
+[Descargar](https://github.com/MIKU552/LumaRecode-WBNEXT/releases/latest) · [Documentación (chino e inglés)](../README.md#english) · [Línea de comandos](../cli/es.md) · [Cambios (chino e inglés)](../../CHANGELOG.md#english)
+
+## Qué cambió la reescritura
+
+El proyecto original tenía una sola implementación, para Windows. Ahora un mismo conjunto de reglas sirve a dos anfitriones:
+
+- **Un núcleo**: `native/` contiene las reglas, los parámetros y las decisiones de color en Rust, expuestos mediante una ABI de C a .NET y a Swift. 1881 comparaciones de paridad fijan los números de ambos lados: si uno se desvía, la compilación falla.
+- **macOS recibió una aplicación completa**: vista previa, línea de tiempo, exportación, compartir y una entrada de terminal con `convert`, `doctor`, `motionphoto` y `hdr10plus`.
+- **Windows no cambió**: la ruta rápida con QSV, el objetivo Apx, los preajustes y la interfaz se comportan como antes. La reescritura no aprovechó para cambiar decisiones de producto.
 
 ## Funciones
 
-- Reproducción en el panel de vista previa: la línea de tiempo sigue al puntero y los
-  fotogramas se avanzan de uno en uno. Costes en [Vista previa y reproducción (chino e inglés)](../preview.md#english).
-- Vista previa y recorte por fotogramas, imágenes HDR / SDR y fotos en movimiento de Android con portada seleccionada.
-- Preajustes de Compartir rápido y Archivo por software para HEVC, AV1 y H.264, con salida MP4 / MKV.
-- Conversión de DJI D-Log M, Samsung Log, Mi-Log, Apple Log y Apple Log 2 a HLG HDR o Rec.709 SDR; conversión de HLG / PQ a SDR.
-- Revelado de ProRes RAW, detección y conversión de Dolby Vision / HDR10+ y conservación de metadatos dinámicos con codificación por software.
-- Lectura de resolución, tasa de fotogramas, profundidad de bits, etiquetas de color y pistas de audio, con ajustes iniciales según el material.
-- Selección de submuestreo de croma, rango Limited / Full y formato de audio, incluido FLAC sin pérdidas.
-- Progreso, fps de codificación, posición, tiempo restante y verificación del formato de salida.
-- Notificaciones de Windows al completar o fallar una tarea, con una casilla junto a Abrir carpeta.
-- Mica, temas claro / oscuro / del sistema y colores de énfasis. Interfaz en chino simplificado, inglés, japonés y español.
-- Procesamiento por lotes, archivos de configuración, vista previa de comandos y eventos JSON mediante la CLI.
+- **Vista previa y reproducción**: la línea de tiempo se arrastra, reproduce, pausa y avanza fotograma a fotograma; los rangos y los límites de la foto en movimiento se fijan ahí mismo. Costes y límites en [vista previa (chino e inglés)](../preview.md#english).
+- **Transcodificación**: HEVC / AV1 / H.264 en MP4 / MKV; compartir usa hardware y archivar usa la CPU.
+- **Color**: DJI D-Log M, Samsung Log, Mi-Log, Apple Log y Apple Log 2 a HLG HDR o Rec.709 SDR; HLG / PQ a SDR; ProRes RAW se revela con el balance de blancos, la matriz y la ganancia de la cámara.
+- **Detalle HDR**: se reconocen Dolby Vision (capa única 5, 8.1, 8.4, 10.1, 10.4) y HDR10+, y la codificación por software conserva los metadatos dinámicos.
+- **Imágenes y fotos en movimiento**: HDR AVIF, Ultra HDR JPEG, SDR JPEG / PNG; un JPEG puede llevar el vídeo de una foto en movimiento de Android.
+- **Consciente del material**: se leen resolución, tasa de fotogramas, profundidad de bits, etiquetas de color y pistas de audio para proponer valores; el submuestreo, el rango Limitado / Completo y el FLAC sin pérdida son ajustables.
+- **Cada plataforma encaja con su sistema**: Mica, colores de énfasis y notificaciones en Windows; ventanas nativas y el panel de compartir en macOS.
+- **Cuatro idiomas de interfaz**: chino simplificado, inglés, japonés y español, siguiendo el idioma y el tema del sistema en cada plataforma.
+- **Línea de comandos**: lotes, archivos de configuración, simulaciones y eventos JSON en Windows; conversión, sondeo y dos comandos especializados en macOS.
+
+## Descarga e instalación
+
+Dos paquetes por arquitectura: el normal espera FFmpeg en tu equipo y el `-full` lo incluye. El entorno de ejecución va incluido, así que no hay que instalar .NET ni Rust antes.
+
+| Descarga | Plataforma | FFmpeg |
+| --- | --- | --- |
+| `LumaRecode-<versión>-winx64.zip` | Windows 11 x64 | Tuyo |
+| `LumaRecode-<versión>-winx64-full.zip` | Windows 11 x64 | Incluido |
+| `LumaRecode-<versión>-winarm64.zip` | Windows 11 ARM64 | Tuyo |
+| `LumaRecode-<versión>-winarm64-full.zip` | Windows 11 ARM64 | Incluido |
+| `LumaRecode-<versión>-arm64.zip` | macOS 27 o posterior, Apple silicon | Tuyo |
+| `LumaRecode-<versión>-arm64-full.zip` | macOS 27 o posterior, Apple silicon | Incluido, con el MoltenVK que libplacebo necesita |
+
+Con un FFmpeg propio, la aplicación busca `ffmpeg` y `ffprobe` en `PATH` la primera vez y también acepta una ruta en los ajustes; necesita `zscale` y `lut3d`, y `libplacebo` con Vulkan para pasar de HDR o Log a SDR.
 
 ## Inicio rápido
 
-1. Descarga el paquete para tu equipo desde [Releases](https://github.com/MIKU552/LumaRecode-WBNEXT/releases); la tabla siguiente los enumera. Los entornos de ejecución necesarios están incluidos.
-2. Elige una de las dos formas: el paquete normal espera [FFmpeg](https://ffmpeg.org/download.html) en tu equipo (`ffmpeg` y `ffprobe`, buscados en `PATH` o indicados con el botón de engranaje), mientras que el paquete `-full` lo incluye y funciona sin más.
-3. Arrastra un vídeo o pulsa **Elegir vídeo** y comprueba el rango dinámico, el preajuste y la conversión de color.
-4. Elige la ruta de salida y pulsa **Iniciar conversión**.
+1. Descarga de la tabla el paquete del equipo y descomprímelo; no hay nada que instalar.
+2. Confirma FFmpeg la primera vez: el paquete `-full` no necesita nada y el normal lo avisa en los ajustes si no lo encuentra.
+3. Arrastra un vídeo o elige un archivo; se leen los parámetros y se propone una salida.
+4. Abre el panel de vista previa cuando haga falta recortar o elegir un fotograma (siguiente sección).
+5. Confirma el destino y el preajuste, y pulsa empezar.
 
-Compartir rápido usa Intel QSV en Windows y VideoToolbox en macOS. Archivo por software usa la CPU.
+El paquete de macOS se descomprime en `LumaRecode.app`; la primera apertura pide «Abrir de todos modos» en Ajustes del Sistema → Privacidad y seguridad (ver [firma y licencias](#firma-y-licencias)).
 
-| Archivo | Plataforma | FFmpeg |
-| --- | --- | --- |
-| `LumaRecode-<versión>-winx64.zip` | Windows x64, perfil de instrucciones común | Aportado por ti |
-| `LumaRecode-<versión>-winx64-full.zip` | Windows x64 | Incluido |
-| `LumaRecode-<versión>-winarm64.zip` | Windows ARM64, aplicación y códec nativos | Aportado por ti |
-| `LumaRecode-<versión>-winarm64-full.zip` | Windows ARM64 | Incluido |
-| `LumaRecode-<versión>-arm64.zip` | macOS 27 o posterior, Apple silicon | Aportado por ti |
-| `LumaRecode-<versión>-arm64-full.zip` | macOS 27 o posterior, Apple silicon | Incluido, con el MoltenVK que necesita libplacebo |
+## Vista previa y reproducción
 
-ARM64 usa Archivo por software de forma predeterminada. La velocidad depende del FFmpeg en uso (el tuyo o el incluido), del hardware y del preajuste.
+«Vista previa y recorte por fotogramas» es un panel sobre la ventana: la imagen se adapta al tamaño de la ventana y la línea de tiempo queda justo debajo.
 
-Las fuentes Dolby Vision / HDR10+ usan HEVC por software para conservar los metadatos dinámicos de forma predeterminada. Elige HDR estándar para compartir con codificación por hardware. Se admiten los perfiles Dolby Vision de una sola capa 5, 8.1, 8.4, 10.1 y 10.4. ProRes RAW comprueba la compatibilidad de FFmpeg y se revela con el balance de blancos, la matriz de color y la ganancia de cámara, con salida HLG predeterminada. Consulta los formatos compatibles en [Conversión de color (chino e inglés)](../color-conversion.md#english).
+- Arrastrar la línea de tiempo muestra un fotograma al instante; la reproducción es continua y entrega el archivo original al reproductor del sistema, y arrastrar busca mientras reproduce.
+- Fotograma anterior y siguiente avanzan de uno en uno en pausa; la caja de fotograma acepta un número o un tiempo como `00:01:23.12`.
+- Fijar como inicio y fijar como fin escriben el fotograma actual en el rango, cada extremo admite además un tiempo escrito y el rango de la foto en movimiento usa el mismo panel.
+- La reproducción muestra el aspecto propio del material; la pausa vuelve a la imagen convertida.
 
-## Vista previa, recorte e imágenes
-
-Abre **Vista previa y recorte por fotogramas** en la página de vídeo para desplazarte por la línea de tiempo, avanzar fotograma a fotograma y elegir el inicio y el final. Se convierte todo el vídeo de forma predeterminada. La interfaz cuenta desde 1 e incluye el último fotograma elegido.
-
-La página **Imágenes y fotos en movimiento** exporta el fotograma seleccionado:
-
-| Formato | Salida |
-| --- | --- |
-| HDR AVIF | BT.2020 / PQ, 10 o 12 bits |
-| Ultra HDR JPEG | Imagen base SDR, mapa de ganancia HDR y sus metadatos |
-| SDR JPEG | Imagen sRGB |
-| SDR PNG | Imagen sRGB sin pérdida, 8 bits o contenedor de 16 bits |
-
-JPEG y Ultra HDR JPEG pueden incluir vídeo de foto en movimiento de Android. La portada y el intervalo de vídeo se eligen por separado; el intervalo inicial es de unos tres segundos alrededor de la portada. Un único archivo `MP.jpg` sigue [Google Motion Photo 1.0 (inglés)](https://developer.android.com/media/platform/motion-photo-format). La codificación Ultra HDR utiliza [libultrahdr (inglés)](https://github.com/google/libultrahdr) de Google. El vídeo usa la CPU de forma predeterminada y también permite codificación rápida de Intel.
-
-La vista previa se muestra en SDR. La imagen se exporta en el formato elegido. El recorte por fotogramas recodifica el audio como AAC, Opus o FLAC compatible.
-
-El vídeo conserva la resolución original de forma predeterminada, con límites opcionales de 1080p y 720p. Los preajustes independientes para clips cortos usan x264 fast / CRF20, x265 fast / CRF23 o Intel TU6. El audio es AAC-LC a 48 kHz; conserva mono o usa estéreo. Consulta [motion-photo-presets.json](../../Assets/motion-photo-presets.json).
+Por qué arrastrar no es decodificar, cuándo aparece un proxy y cuánto cuesta cada ruta están en [vista previa (chino e inglés)](../preview.md#english).
 
 ## Codificación y color
 
-| Uso | Codificadores | Contenedor predeterminado | Audio predeterminado |
+| Uso | Codificadores | Contenedor por omisión | Audio por omisión |
 | --- | --- | --- | --- |
-| Compartir rápido | Intel QSV: HEVC / AV1 / H.264 | MP4 | AAC para HEVC / H.264; Opus para AV1 |
-| Archivo por software | x265 / SVT-AV1 / x264 | MKV | Copiar las pistas originales |
+| Compartir rápido | Hardware: QSV en Windows, VideoToolbox en macOS; HEVC / AV1 / H.264 | MP4 | AAC para HEVC y H.264, Opus para AV1 |
+| Archivo por software | x265 / SVT-AV1 / x264 | MKV | La pista original, copiada |
 
-Puedes elegir por separado el contenedor, el submuestreo, la profundidad de bits, el rango de color y el audio. Compartir rápido usa por defecto SDR de 8 bits o HDR de 10 bits. Archivo por software conserva la profundidad del original dentro de los límites del codificador: 8 / 10 / 12 bits para HEVC y 8 / 10 bits para AVC y AV1.
+El contenedor, el submuestreo, la profundidad, el rango de color y el audio se eligen por separado. Compartir rápido usa SDR de 8 bits y HDR de 10 bits por omisión; archivar conserva la profundidad del material dentro de lo que permite el codificador (8 / 10 / 12 bits en HEVC, 8 / 10 en AVC y AV1).
 
-El archivo con HEVC / H.264 por software conserva el submuestreo original. Las entradas RGB se convierten por defecto a YCbCr 4:4:4; AV1 y Compartir rápido usan 4:2:0. Puedes reducir el submuestreo y la profundidad dentro de los límites del original: una entrada de 8 bits 4:2:0 permanece en ese formato; una de 10 bits 4:2:2 permite elegir 10 / 8 bits y 4:2:2 / 4:2:0. Archivo por software conserva el rango Limited / Full original; Compartir rápido usa Limited. El submuestreo, la profundidad y el rango están en **Conversión de color**; el contenedor y el audio están en **Formato y audio**.
+Archivar conserva el submuestreo y el rango Limitado / Completo del material; una entrada RGB pasa a 4:4:4 YCbCr, mientras AV1 y compartir rápido usan 4:2:0. El submuestreo y la profundidad pueden bajarse dentro del techo del material. FLAC cubre PCM entero y pistas sin pérdida y viaja en MKV.
 
-FLAC admite audio entero confirmado como sin pérdidas, incluido PCM entero, y conserva la frecuencia de muestreo, los canales y la precisión entera de cada pista. El audio FLAC usa MKV.
-
-El material SDR se convierte por defecto a SDR; HLG / PQ conserva HDR; los perfiles Log reconocidos se convierten a HLG. **Interpretación** y **Perfil de cámara** permiten indicar manualmente el tipo de material.
-
-El vídeo se vuelve a codificar con el preajuste elegido; el audio puede copiarse o convertirse. Los parámetros están en [recommended-presets.json](../../Assets/recommended-presets.json) y las mediciones en el [informe de pruebas de codificación (chino e inglés)](../benchmarks/encoding-benchmark.md#english).
-
-## Requisitos
-
-- Windows 11 x64 o ARM64, con las instrucciones requeridas por la variante elegida.
-- FFmpeg / ffprobe con los codificadores y filtros necesarios, aportados por el usuario.
-- Compatibilidad con Intel QSV para Compartir rápido.
-- `zscale` y `lut3d` para la conversión de Log; `libplacebo` y Vulkan para HDR / Log a SDR.
-
-El idioma y el tema siguen al sistema de forma predeterminada. Se reconocen sistemas en chino, inglés, japonés y español; los demás usan inglés. Los ajustes se guardan en `%LOCALAPPDATA%\LumaRecode\settings.json`.
-
-En el primer inicio, LumaRecode importa el idioma, la apariencia y las rutas de herramientas de los ajustes de FrameFlow.
-
-Source Sans 3, Source Han Sans y Source Code Pro están incluidos; no necesitas instalar fuentes.
+SDR sigue en SDR, HLG y PQ conservan HDR, y una curva Log reconocida pasa a HLG; la entrada puede declararse a mano en interpretación de entrada y curva de cámara. Los parámetros completos están en [recommended-presets.json](../../Assets/recommended-presets.json), las mediciones en la [prueba de preajustes (chino e inglés)](../benchmarks/encoding-benchmark.md#english) y el proceso en [conversión de color (chino e inglés)](../color-conversion.md#english).
 
 ## Línea de comandos
 
-En PowerShell 7, conecta la salida a una canalización:
+En Windows el ejecutable es la línea de comandos; en una terminal, fija primero la codificación de salida:
 
 ```powershell
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-./LumaRecode.exe --lang es --help | Out-Host
 ./LumaRecode.exe probe clip.mp4 --json | ConvertFrom-Json
-./LumaRecode.exe convert clip.mp4 --preset archive-hevc | Out-Host
-./LumaRecode.exe convert dlog.mp4 --input-kind log --profile pocket3 --range hdr | Out-Host
+./LumaRecode.exe convert clip.mp4 --preset archive-hevc
+./LumaRecode.exe convert dlog.mp4 --input-kind log --profile pocket3 --range hdr
 ```
 
-Antes del primer uso desatendido, consulta las condiciones de los componentes con `license --text` y ejecuta `license --accept-terms`. La [guía de la CLI](../cli/es.md) incluye todos los comandos, el procesamiento por lotes y los códigos de salida.
+En macOS hay cuatro comandos y la conversión se comporta como la interfaz:
 
-## Compilar desde el código fuente
+```bash
+LumaRecode.app/Contents/MacOS/LumaRecode convert clip.mp4 -o out.mkv \
+  --purpose archive --codec hevc --input-kind sdr
+LumaRecode.app/Contents/MacOS/LumaRecode doctor
+```
 
-Requiere .NET SDK 11.0.100 y PowerShell 7. Las compilaciones AOT opcionales también necesitan las herramientas C++ de Visual Studio.
+Todos los comandos, el uso por lotes, los códigos de salida y la forma del JSON están en la [referencia de la línea de comandos](../cli/es.md).
+
+## Compilar desde el código
+
+Requiere .NET SDK 11.0.100 (fijado en `global.json`) y Rust 1.90 o posterior; macOS necesita además Xcode 27 y Swift 6.
 
 ```powershell
-git clone https://github.com/MIKU552/LumaRecode.git
-cd LumaRecode
-./build.ps1
-./build.ps1 -Target X64
-./build.ps1 -Target X64 -Compilation Aot
-./build.ps1 -Target Arm64
+git clone https://github.com/MIKU552/LumaRecode-WBNEXT.git
+cd LumaRecode-WBNEXT
+./tools/Build-Native.ps1 -Configuration Release -Target X64   # el núcleo en Rust
+./build.ps1 -Target X64                                       # el archivo único de Windows
 ```
 
-JIT es el modo predeterminado. Native selecciona X64 o ARM64 según la arquitectura de Windows y genera `dist/SelfContained/LumaRecode.exe`. Releases ofrece EXE únicos y autocontenidos para X64 y ARM64.
+```bash
+# macOS: núcleo, paquete Swift, .app y archivo en una sola pasada
+./app-macos/scripts/build-macos.sh --skip-dmg --test
+```
 
-El JIT selecciona las instrucciones compatibles en el equipo de ejecución. En equipos x64 donde la CPU y Windows admiten APX, el inicio habilita APX y respeta la configuración explícita del usuario. La opción `-Compilation Aot` compila al publicar y genera `dist/Aot-SelfContained[-Target]/`. El destino APX fijo utiliza `-Target Apx -Compilation Aot`.
-
-Abre `LumaRecode.sln` con Visual Studio 2026 18.12 o posterior. Usa `LumaRecode.App` como proyecto de inicio y Debug para depurar. `Release | Native`, `Release | x64` y `Release | ARM64` generan JIT; `Release-AOT` genera los destinos AOT correspondientes y `Release-APX | x64` genera APX AOT. `Packaging` crea el EXE único. Consulta [desarrollo y distribución (chino e inglés)](../dependencies.md#english) y la [guía de QA (chino e inglés)](../../qa/README.md#english).
+`build.ps1` usa JIT por omisión, `-Compilation Aot` compila por adelantado y `-Target` acepta `Native`, `X64`, `Arm64` y `Apx`. `./tools/Check-Source.ps1` ejecuta las comprobaciones de código; los proyectos de `qa/` cubren paridad, rendimiento y memoria.
 
 ## Estructura del proyecto
 
 ```text
-App/       Interfaz WinUI 3, apariencia, idiomas y gestión de tareas
-Bundle/    Empaquetado en un único archivo
-Packaging/ Compilación y distribución desde Visual Studio
-Core/      Análisis del material, reglas de formato, FFmpeg y CLI
-Assets/    LUT, preajustes de codificación y registros de origen
-Brand/     Archivos originales del icono y herramientas de generación
-tools/     Recopilación de licencias y generación de código de idiomas
-qa/        Comprobaciones automáticas y medición de memoria
-docs/      Guías, documentación de desarrollo y datos de pruebas
-licenses/  Licencias, avisos y procedencia de componentes de terceros
+native/     Núcleo en Rust: reglas, parámetros, color y la ABI de C
+Core/       Lado .NET: sondeo, construcción del plan, invocación de FFmpeg
+Interop/    Enlaces administrados al núcleo compartido
+App/        Interfaz de Windows (WinUI 3)
+Bundle/     Empaquetado en archivo único para Windows
+Packaging/  Puntos de entrada de compilación y publicación, fijación de FFmpeg
+app-macos/  Aplicación de macOS (SwiftUI), línea de comandos y empaquetado
+Assets/     LUT, preajustes de codificación y registro de origen
+tools/      Compilación, recogida de licencias y generación de la tabla de textos
+qa/         Comprobaciones de paridad, rendimiento y memoria
+docs/       Guías, notas de desarrollo y registro de la reescritura
+licenses/   Licencias de terceros, avisos y listas de origen
 ```
 
-## Compilaciones sin firma
+## Firma y licencias
 
-Las compilaciones de Windows se distribuyen **sin firmar**; es una decisión del proyecto y no se solicitará ningún certificado de firma. La página de la versión publica un SHA-256 de cada paquete (`SHA256SUMS.txt`) para poder comprobarlos, y el aviso de SmartScreen al ejecutarlo por primera vez es esperado: no hace falta desactivar la protección del sistema.
+Los paquetes de Windows van **sin firmar**. Es una decisión del proyecto y no se solicitará un certificado de firma de código; la página de publicación ofrece `SHA256SUMS.txt` para comprobar la descarga y el aviso de SmartScreen en el primer arranque es esperado, no algo que haya que desactivar.
 
-La versión de macOS usa una firma ad-hoc gratuita: sin Apple Developer ID y sin notarización. En el primer inicio, elige «Abrir de todos modos» en Ajustes del Sistema → Privacidad y seguridad; las notas de distribución indican ese paso y nunca piden desactivar Gatekeeper.
+Los paquetes de macOS llevan una firma ad-hoc gratuita, sin Apple Developer ID ni notarización; la primera apertura pide «Abrir de todos modos» en Ajustes del Sistema → Privacidad y seguridad, y Gatekeeper sigue activo.
 
-El FFmpeg incluido en un paquete `-full` es un **programa independiente** distribuido bajo GPL-3.0: su licencia y la lista de fuentes viajan en `Licenses/` y `SOURCES.txt`, mientras la aplicación sigue siendo MIT. Se comunican por un subproceso, no por enlace, así que cada uno conserva su licencia.
+El FFmpeg incluido en un paquete `-full` es un **programa aparte** distribuido bajo GPL-3.0: su licencia y su lista de fuentes viajan en `Licenses/` y `SOURCES.txt`, mientras la aplicación sigue siendo MIT. Se comunican por subproceso y no se enlazan, así que cada uno conserva su licencia.
 
-Privacidad: el programa no incluye telemetría ni sube diagnósticos o material; solo accede a la red cuando abres un enlace externo o usas una acción de compartir del sistema. Nunca descarga FFmpeg: el paquete normal espera que lo aportes tú y la copia del paquete `-full` solo se ejecuta desde el disco.
+No hay telemetría: nada se sube automáticamente y la aplicación solo usa la red cuando abres un enlace o el panel de compartir del sistema. Nunca descarga FFmpeg por su cuenta.
 
 ## Desarrollo y licencia
 
-El código original del proyecto se desarrolló con **Codex para Windows**, usando **[GPT-6.1 Sol (inglés)](https://developers.openai.com/api/docs/models/gpt-6.1-sol)** y el nivel de razonamiento **Extra high (`xhigh`)**. **[MIKU552](https://github.com/MIKU552)** define los requisitos, aporta el equipo y el material, y verifica la aplicación en dispositivos reales.
+La reescritura WBNEXT contó con la asistencia de WorkBuddy (DeepSeek-V4.1-Flash-1017, razonamiento alto, contexto de 1M); la versión 4.4.3 original la escribió Codex en Windows con GPT-6.1 Sol. **[MIKU552](https://github.com/MIKU552)** define los requisitos, aporta equipos y material y verifica en hardware real.
 
-El código, la documentación, los gráficos originales y las LUT de Log de cámara generadas por el proyecto usan la **[licencia MIT (inglés)](../../LICENSE)**. Las licencias y procedencia de las LUT, fuentes y entornos de ejecución de terceros figuran en [NOTICE (inglés)](../../NOTICE) y en [componentes de terceros (chino e inglés)](../../Assets/THIRD_PARTY.md#english).
+El código propio, la documentación, los gráficos y las LUT de Log de cámara que genera el proyecto usan la **[licencia MIT (en inglés)](../../LICENSE)**. Las LUT, tipografías y entornos de ejecución de terceros figuran con su licencia en [NOTICE (en inglés)](../../NOTICE) y en [componentes de terceros (chino e inglés)](../../Assets/THIRD_PARTY.md#english).
 
 ## Documentación
 
+- [Vista previa y reproducción (chino e inglés)](../preview.md#english)
 - [Línea de comandos](../cli/es.md)
+- [Conversión de color (chino e inglés)](../color-conversion.md#english)
 - [Desarrollo y distribución (chino e inglés)](../dependencies.md#english)
 - [Rendimiento (chino e inglés)](../performance.md#english)
-- [Pruebas de codificación (chino e inglés)](../benchmarks/encoding-benchmark.md#english)
-- [Historial de cambios (chino e inglés)](../../CHANGELOG.md#english)
+- [Prueba de preajustes (chino e inglés)](../benchmarks/encoding-benchmark.md#english)
+- [Registro de la reescritura (chino e inglés)](../refactor/README.md#english)
+- [Cambios (chino e inglés)](../../CHANGELOG.md#english)
