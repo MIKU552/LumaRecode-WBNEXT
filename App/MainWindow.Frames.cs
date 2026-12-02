@@ -98,7 +98,6 @@ public sealed partial class MainWindow
         };
         var seek = Control<Slider>("FrameSeek");
         seek.ValueChanged += (_, args) => OnSeekChanged((int)Math.Round(args.NewValue) - 1);
-        Control<Button>("PlayPause").IsEnabled = false;
         Control<Button>("PlayPause").Click += (_, _) => TogglePlayback();
         // Lifting the thumb asks for the exact frame, whatever the strip showed.
         seek.PointerReleased += (_, _) =>
@@ -248,6 +247,7 @@ public sealed partial class MainWindow
                     Control<NumberBox>(name).Maximum = timeline.Count;
                 }
                 Control<NumberBox>("TrimEnd").Value = timeline.Count;
+            Control<Button>("PlayPause").IsEnabled = true;
                 SetDefaultMotionRange();
             }
             finally
@@ -383,6 +383,8 @@ public sealed partial class MainWindow
         finally
         {
             proxyBuild = null;
+            // Whatever happened, the button has to be pressable again; a failure is on screen.
+            Control<Button>("PlayPause").IsEnabled = true;
             UpdateFrameSelection();
         }
     }
@@ -529,7 +531,6 @@ public sealed partial class MainWindow
     {
         try
         {
-            Control<TextBlock>("PreviewStatus").Text = L.T("正在生成预览缩略…");
             var built = await FrameStrip.CreateAsync(ToolsObject(), source, timeline, 360,
                 Math.Clamp(timeline.Count / 12, 48, 120));
             if (ReferenceEquals(sourceMedia, source))
@@ -614,6 +615,11 @@ public sealed partial class MainWindow
             frameUiUpdating = false;
         }
         UpdateFrameSelection();
+        // The strip is built the first time somebody scrubs, not when the panel opens.
+        if (strip is null && stripBuild is null && frameTimeline is { } scrubTimeline)
+        {
+            stripBuild = BuildStripAsync(sourceMedia!, scrubTimeline);
+        }
         var dragging = Environment.TickCount64 - lastPreviewTick < 800;
         if (dragging)
         {
@@ -705,10 +711,6 @@ public sealed partial class MainWindow
                     UpdateFrameSelection();
                     // Only once a real frame is on screen: the strip must never be the reason
                     // the first picture is late.
-                    if (strip is null && stripBuild is null && frameTimeline is { } stripTimeline)
-                    {
-                        stripBuild = BuildStripAsync(source, stripTimeline);
-                    }
 
                 }, cancellation),
                 (error, cancellation) => OnPreviewUiAsync(() =>
