@@ -29,6 +29,7 @@ public sealed partial class MainWindow
     private FrameStrip? strip;
     private FrameProxy? proxy;
     private Task? proxyBuild;
+    private bool directTried;
     private Microsoft.UI.Xaml.Controls.MediaPlayerElement? playerElement;
     private Windows.Media.Playback.MediaPlayer? player;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? playTimer;
@@ -196,6 +197,7 @@ public sealed partial class MainWindow
         strip?.Dispose();
         strip = null;
         StopPlayback();
+        directTried = false;
         proxyBuild = null;
         proxy?.Dispose();
         proxy = null;
@@ -388,32 +390,81 @@ public sealed partial class MainWindow
     private void TogglePlayback()
     {
         EnsurePlayer();
-        if (proxy is null)
-        {
-            // First press pays for the proxy; until then scrubbing still works.
-            if (proxyBuild is null && sourceMedia is { } queued && frameTimeline is { } queuedTimeline)
-            {
-                Control<Button>("PlayPause").IsEnabled = false;
-                proxyBuild = BuildProxyAsync(queued, queuedTimeline, startPlaying: true);
-            }
-            return;
-        }
         if (player?.PlaybackSession is not { } session)
         {
             return;
         }
+        if (!directTried)
+        {
+            // The player takes the file itself unless it says otherwise; a proxy is the
+            // fallback, not the default.
+            directTried = true;
+            PlayOriginal();
+            return;   // play starts when the player reports the file opened
+        }
         if (session.PlaybackState == Windows.Media.Playback.MediaPlaybackState.Playing)
         {
-            // The proxy is the same colour pipeline, so its paused frame is the picture.
             player.Pause();
             Control<Button>("PlayPause").Content = L.T("播放");
             playTimer?.Stop();
+            // Playing shows the source as it is; a pause shows what the conversion would make.
+            Control<MediaPlayerElement>("PreviewPlayer").Visibility = Visibility.Collapsed;
+            Control<Image>("FramePreview").Visibility = Visibility.Visible;
+            QueueFramePreview();
             return;
         }
         SeekPlayerTo(SelectedFrame);
         player.Play();
         Control<Button>("PlayPause").Content = L.T("暂停");
         playTimer?.Start();
+    }
+
+    /// <summary>Hands the original file to the player; a refused file falls back to a proxy.</summary>
+    private void PlayOriginal()
+    {
+        if (player is null || sourceMedia is not { } media)
+        {
+            return;
+        }
+        player.MediaFailed += OnMediaFailed;
+        player.MediaOpened += (_, _) => OnUi(() =>
+        {
+            Control<MediaPlayerElement>("PreviewPlayer").Visibility = Visibility.Visible;
+            Control<Image>("FramePreview").Visibility = Visibility.Collapsed;
+            Control<Button>("PlayPause").IsEnabled = true;
+            player.Play();
+            Control<Button>("PlayPause").Content = L.T("暂停");
+            playTimer?.Start();
+        });
+        player.Source = Windows.Media.Core.MediaSource.CreateFromUri(new Uri(media.Path));
+    }
+
+    private void OnMediaFailed(Windows.Media.Playback.MediaPlayer sender,
+        Windows.Media.Playback.MediaPlayerFailedEventArgs args)
+    {
+        sender.MediaFailed -= OnMediaFailed;
+        OnUi(() =>
+        {
+            // Only now is a proxy worth building: the format is one Windows cannot open.
+            if (proxyBuild is null && sourceMedia is { } queued && frameTimeline is { } queuedTimeline)
+            {
+                Control<Button>("PlayPause").IsEnabled = false;
+                proxyBuild = BuildProxyAsync(queued, queuedTimeline, startPlaying: true);
+            }
+        });
+    }
+
+    /// <summary>Runs a continuation on the UI thread without awaiting a dispatcher call.</summary>
+    private void OnUi(Action action)
+    {
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            action();
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(() => action());
+        }
     }
 
     private void StopPlayback()
