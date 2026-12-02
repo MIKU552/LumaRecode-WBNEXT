@@ -55,9 +55,11 @@ LumaRecode 使用 WinUI 3 和 C# / .NET，默认以 JIT 发布，保留 Native A
 
 新实现每次请求的托管分配量中位数分别为 0.54、0.64、0.41 MB。预览缓存最多保留 12 张 PNG、合计 8 MiB；隐藏预览或切换素材时释放。完整样本、素材哈希与采样记录见 [preview-performance.json](benchmarks/data/preview-performance.json)。
 
+这组数字测的是**单次精确取帧**。5.x 之后拖动与播放各走另一条路：拖动用顺序扫描出来的缩略带，播放交给系统播放器、必要时才生成代理，两者都还没纳入本表；代价与边界见[预览与播放](preview.md)。
+
 ### 内存结果
 
-测试环境：Windows 11 x64、Core Ultra X7 358H、.NET 11、Windows App SDK 2.6.5；HDR 开启，深色主题，Mica 与窗口大小保持一致。测量日期为 2026-11-12。
+测试环境：Windows 11 x64、Core Ultra X7 358H、.NET 11、Windows App SDK 2.6.5；HDR 开启，深色主题，Mica 与窗口大小保持一致。测量日期为 2026-11-12。以下数字全部来自 Windows；macOS 侧尚未测量。
 
 采样场景为主界面空闲。每种版本独立启动两次，每次运行一个实例，启动至少 30 秒后读取三次性能计数器，间隔约 1 秒。
 
@@ -172,9 +174,11 @@ Timing includes FFmpeg startup, decoding the selected frame, color processing an
 
 Median managed allocation per request is 0.54, 0.64 and 0.41 MB respectively. The preview cache holds at most 12 PNGs and 8 MiB and is released when hidden or when the source changes. Samples, source hashes and memory records are in [preview-performance.json](benchmarks/data/preview-performance.json).
 
+These numbers measure a **single exact frame**. Since 5.x a drag and a playback take other routes: the drag uses a strip built in one pass, and playback goes to the system player with a proxy only when the format needs one; neither is in this table yet. See [preview](preview.md#english) for what each path costs.
+
 ### Memory results
 
-Environment: Windows 11 x64, Core Ultra X7 358H, .NET 11 and Windows App SDK 2.6.5. HDR is enabled; dark theme, Mica and window size remain the same. Measurements were taken on November 12, 2026.
+Environment: Windows 11 x64, Core Ultra X7 358H, .NET 11 and Windows App SDK 2.6.5. HDR is enabled; dark theme, Mica and window size remain the same. Measurements were taken on November 12, 2026. Every number below comes from Windows; the macOS side has not been measured.
 
 The main window is idle. Each version is started independently twice, with one instance at a time. After at least 30 seconds, three performance-counter samples are taken about one second apart.
 

@@ -56,7 +56,7 @@ dotnet run --project qa/BackendChecks/BackendChecks.csproj -c Release -- --resou
 dotnet run --project qa/NativeChecks/NativeChecks.csproj -c Release
 ```
 
-先构建 Rust 原生库。对照检查用 12 组源描述与 12 组用途、编码器、输出组合，比较 C# `OutputPolicy` 与共享核心的采样、位深、范围、可选值、默认值，以及 `ResolveFormat` 的接受与拒绝结果，最后输出比较次数和不一致数量。退出码 3 表示原生库未构建，应与通过、失败分别记录。
+先构建 Rust 原生库。对照检查用 12 组源描述与 12 组用途、编码器、输出组合，比较 C# `OutputPolicy` 与共享核心的采样、位深、范围、可选值、默认值，以及 `ResolveFormat` 的接受与拒绝结果，最后输出比较次数和不一致数量。退出码 3 表示原生库未构建，应与通过、失败分别记录。这只是对照的一节：完整套件还覆盖预设、探测、时间轴、拒绝路径、GOP、HDR 元数据、滤镜、色彩标签与桥接回放，合计 1881 项。Rust 侧的 `cargo test` 在 Windows、Linux 与 macOS 三个作业里各跑一次，C# 与核心的逐项比对照上表在 Windows 作业中执行。
 
 ### CLI 与转换核心
 
@@ -208,7 +208,11 @@ with the shared core across 12 source descriptions and 12 purpose/codec/output
 combinations: sampling, depth, range, option lists, defaults, and whether
 `ResolveFormat` accepts or rejects the request. It reports the comparison and
 mismatch counts. Exit code 3 means the native library was not built and must be
-recorded separately from pass and fail.
+recorded separately from pass and fail. This is one section of the parity work: the
+full suite also covers presets, probing, the timeline, refusal paths, GOP handling,
+HDR metadata, filters, colour tags and bridge replay, 1881 comparisons in all.
+`cargo test` runs in the Windows, Linux and macOS jobs, while the C#-against-core
+comparisons above run in the Windows job.
 
 ### CLI and conversion core
 

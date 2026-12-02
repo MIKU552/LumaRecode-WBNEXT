@@ -48,6 +48,8 @@ MediaProbe → OutputPolicy / Transcoder.Plan → 要求检查 → FFmpeg
 
 `-Compilation Aot` 使用固定目标或构建 CPU 的指令集。`Directory.Build.props` 按编译方式与目标隔离中间文件；App 生成 AOT 载荷，Bundle 打包为单个 EXE。Visual Studio 的 Release 使用 JIT，Release-AOT 和 Release-APX 使用 AOT。构建与输出路径见[开发与分发](dependencies.md)。
 
+两个宿主都先编 `native/`：Windows 侧由 `tools/Build-Native.ps1` 产出 `artifacts/native/<arch>/`，macOS 侧由 `app-macos/scripts/build-macos.sh` 一次完成核心、Swift 包与 `.app`。C 头文件 `native/include/luma_core.h` 是两侧唯一的契约面。
+
 ### 线程与生命周期
 
 GUI 控件只在 DispatcherQueue 所在线程访问。`ConversionEventPump` 在后台执行转换，最多排队 128 个事件，并按顺序回到调用线程。终态单独传递，确保取消时仍能完成收尾。
@@ -63,6 +65,8 @@ GUI 控件只在 DispatcherQueue 所在线程访问。`ConversionEventPump` 在�
 `FramePreview` 使用单次 FFmpeg 图片管道，限制解码线程，在色彩处理前缩小到最长边 1024 像素，并输出 SDR PNG。RAW 在去马赛克后缩小。二进制缓冲使用池化存储并限制输出大小。图片与视频导出使用完整分辨率路径。
 
 拖动时间轴只更新帧位置、范围提示、输出文件名和预览请求。响应式布局只在宽度断点、工作页面或预览可见性改变时调整结构。
+
+拖动并不等于逐帧解码：首帧出现之后，后台用一次顺序扫描生成约 120 张 360px 静帧（`FrameStrip`），拖动直接换文件，松手再渲染精确帧；它只占两个线程，不与交互渲染争机器。播放交给系统播放器：默认把原文件直接交给 `MediaPlayerElement`，只有播放器报格式不支持时才生成代理（`FrameProxy`），源本身是 H.264 8-bit SDR 时走流拷贝。三条路径的代价与边界见[预览与播放](preview.md)。
 
 ### 编码约定
 
@@ -121,6 +125,8 @@ Dynamic HDR preservation, standard color conversion and RAW development each sel
 
 `-Compilation Aot` uses a fixed target or the build CPU's instructions. `Directory.Build.props` isolates intermediate files by compilation mode and target. App produces the AOT payload; Bundle packages it into one EXE. Visual Studio Release uses JIT; Release-AOT and Release-APX use AOT. See [Development and distribution](dependencies.md#english) for commands and output paths.
 
+Both hosts build `native/` first: on Windows `tools/Build-Native.ps1` writes `artifacts/native/<arch>/`, and on macOS `app-macos/scripts/build-macos.sh` produces the core, the Swift package and the `.app` in one run. `native/include/luma_core.h` is the only contract between them.
+
 ### Threads and lifetimes
 
 GUI controls are accessed on their DispatcherQueue thread. `ConversionEventPump` runs conversion work in the background, queues at most 128 events and delivers them in order on the caller's synchronization context. Terminal state is delivered separately so cancellation can finish cleanup.
@@ -136,6 +142,8 @@ Each conversion client owns its cancellation source and waits for child processe
 `FramePreview` uses one FFmpeg image pipe, limits decoder threads, scales to a maximum dimension of 1024 pixels before color processing and returns SDR PNG. RAW is scaled after demosaicing. Binary buffers are pooled and output size is bounded. Video and image exports use full-resolution processing.
 
 Timeline dragging updates frame position, range hints, output names and preview requests. Responsive layout changes its structure when the width breakpoint, work page or preview visibility changes.
+
+Dragging is not decoding: once a first frame is on screen, one sequential pass builds about 120 stills at 360px (`FrameStrip`), a drag swaps a file and the exact frame is rendered on release; the strip keeps to two threads so it never competes with the interactive render. Playback belongs to the system player: the original file goes to `MediaPlayerElement` by default, and a proxy (`FrameProxy`) is transcribed only when the player refuses the format — by stream copy when the file is already H.264 8-bit SDR. What each path costs is in [preview](preview.md#english).
 
 ### Coding conventions
 

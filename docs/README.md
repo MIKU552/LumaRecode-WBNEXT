@@ -19,11 +19,15 @@
 | --- | --- |
 | [预览与播放](preview.md) | 时间轴索引、单帧取帧、缩略带与播放代理的代价 |
 | [色彩转换](color-conversion.md) | 相机曲线、动态 HDR 与 RAW 显影 |
-| [开发与分发](dependencies.md) | 构建、依赖、字体、Visual Studio 与单文件打包 |
+| [开发与分发](dependencies.md) | 构建、依赖、共享核心与 macOS、字体与单文件打包 |
 | [代码结构](architecture.md) | 模块、任务生命周期、线程与缓存 |
 | [性能优化](performance.md) | 预览、内存与运行开销测量 |
 | [QSV 兼容性](qsv-compatibility.md) | 硬件处理策略与上游报告 |
-| [重构实施记录](refactor/README.md) | 共享核心、C ABI、迁移台账与阶段进度 |
+| [重构实施记录](refactor/README.md) | 共享核心、阶段进度与各阶段的取舍 |
+| [共享核心 C ABI](refactor/abi.md) | 操作表、请求与响应结构、错误码 |
+| [迁移台账](refactor/migration-status.md) | 逐项迁移的状态与证据 |
+| [方案核对记录](refactor/plan-review.md) | 实施前的方案核对与结论 |
+| [编码后端兼容性](compat/backends.md) | 各后端与编码器的支持范围 |
 | [编码预设测试](benchmarks/encoding-benchmark.md) | 编码参数、画质、体积与转码速度 |
 | [测试数据](benchmarks/data/README.md) | 测量环境、参数、字段与原始结果 |
 | [开发检查](../qa/README.md) | 自动检查、集成测试与设备核对 |
@@ -64,11 +68,15 @@ Each page below provides complete Chinese and English sections, selectable at th
 | --- | --- |
 | [Preview and playback](preview.md#english) | Timeline index, single-frame decoding, the strip and what a proxy costs |
 | [Color conversion](color-conversion.md#english) | Camera curves, dynamic HDR and RAW development |
-| [Development and distribution](dependencies.md#english) | Builds, dependencies, fonts, Visual Studio and single-file packaging |
+| [Development and distribution](dependencies.md#english) | Builds, dependencies, the shared core and macOS, fonts and single-file packaging |
 | [Architecture](architecture.md#english) | Modules, job lifetimes, threads and caches |
 | [Performance](performance.md#english) | Preview, memory and runtime measurements |
 | [QSV compatibility](qsv-compatibility.md#english) | Hardware policies and upstream reports |
-| [Refactor record](refactor/README.md#english) | Shared core, C ABI, migration ledger and phase status |
+| [Rewrite record](refactor/README.md#english) | Shared core, phase progress and the decisions along the way |
+| [Shared core C ABI](refactor/abi.md#english) | Operation table, request and response shapes, error codes |
+| [Migration ledger](refactor/migration-status.md#english) | What moved, item by item, and the evidence |
+| [Plan verification record](refactor/plan-review.md#english) | Checks made before implementation and their conclusions |
+| [Encoder backend compatibility](compat/backends.md#english) | What each backend and encoder supports |
 | [Encoding preset benchmark](benchmarks/encoding-benchmark.md#english) | Encoding parameters, quality, size and throughput |
 | [Benchmark data](benchmarks/data/README.md#english) | Environment, parameters, fields and raw results |
 | [Development checks](../qa/README.md#english) | Automated checks, integration tests and device verification |

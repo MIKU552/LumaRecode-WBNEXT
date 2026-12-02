@@ -16,6 +16,8 @@
 | Visual Studio | 2026 18.12+ | 解决方案、调试与打包 |
 | MSVC linker | 14.52.37029+ | 可选 Native AOT 构建 |
 | libultrahdr / libjpeg-turbo | 2.0.2 / 3.2.1 | Ultra HDR JPEG 编码 |
+| Rust | 1.90+ | 共享核心（`native/`）；`rust-version` 写在 `native/Cargo.toml` |
+| Xcode / Swift | 27 / 6+ | macOS 应用，仅 macOS 构建需要 |
 | PySide6 | 6.12.0 | 可选图标生成工具 |
 
 默认 JIT 构建需要 .NET SDK、PowerShell 7，以及 WinUI 构建所需的 Windows 工具：
@@ -27,6 +29,26 @@
 可选 AOT 构建需要 [Visual Studio C++ 工具链](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)。自行配置原生工具 `PATH` 和 `LIB` 时可加 `-UseEnvironmentalNativeTools`。
 
 NuGet 按架构和编译方式使用锁文件：JIT 使用 `packages.lock.json` 或 `packages.arm64.lock.json`，AOT 使用 `packages.aot.lock.json` 或 `packages.arm64.aot.lock.json`。运行时支持见 [.NET 支持周期](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)和 [Windows App SDK 发布渠道](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels)。
+
+### 共享核心与 macOS
+
+Windows 与 macOS 共用 `native/` 里的 Rust 核心，两端都先编出它再编宿主：
+
+```powershell
+./tools/Build-Native.ps1 -Configuration Release -Target X64    # artifacts/native/x64
+./tools/Build-Native.ps1 -Configuration Release -Target Arm64  # artifacts/native/arm64
+cargo test --workspace --manifest-path native/Cargo.toml
+```
+
+.NET 侧的 `Interop/LumaRecode.Native.csproj` 从 `artifacts/native/<arch>/` 取库，路径可用 `LumaNativeLibraryDirectory` 覆盖。缺少该文件时应用仍能启动，但规则退回托管实现，`doctor` 会报告核心未加载。
+
+macOS 侧一条命令完成核心、Swift 包、`.app` 与归档：
+
+```bash
+./app-macos/scripts/build-macos.sh --skip-dmg --test
+```
+
+需要 Xcode 27 与 Swift 6。打包脚本自建 `Libraries/`，避免 Xcode 与命令行各自去找库；`--skip-dmg` 只出 `.app`，`--test` 跑 Swift 测试。
 
 ### 编译目标
 
@@ -132,6 +154,8 @@ JIT 默认直接打包应用、中间代码、.NET 运行时、Windows App SDK�
 | Visual Studio | 2026 18.12+ | Solution, debugging and packaging |
 | MSVC linker | 14.52.37029+ | Optional Native AOT builds |
 | libultrahdr / libjpeg-turbo | 2.0.2 / 3.2.1 | Ultra HDR JPEG encoding |
+| Rust | 1.90+ | The shared core under `native/`; `rust-version` lives in `native/Cargo.toml` |
+| Xcode / Swift | 27 / 6+ | The macOS application; needed only when building it |
 | PySide6 | 6.12.0 | Optional icon-generation tool |
 
 Default JIT builds require the .NET SDK, PowerShell 7 and Windows tools for WinUI compilation:
@@ -143,6 +167,26 @@ Default JIT builds require the .NET SDK, PowerShell 7 and Windows tools for WinU
 Optional AOT builds require the [Visual Studio C++ toolchain](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/). Add `-UseEnvironmentalNativeTools` when configuring the native tools through `PATH` and `LIB`.
 
 NuGet lock files cover each architecture and compilation mode. JIT uses `packages.lock.json` or `packages.arm64.lock.json`; AOT uses `packages.aot.lock.json` or `packages.arm64.aot.lock.json`. Runtime support is listed in the [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) and [Windows App SDK release channels](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels).
+
+### Shared core and macOS
+
+Windows and macOS share the Rust core under `native/`, and both build it before their host:
+
+```powershell
+./tools/Build-Native.ps1 -Configuration Release -Target X64    # artifacts/native/x64
+./tools/Build-Native.ps1 -Configuration Release -Target Arm64  # artifacts/native/arm64
+cargo test --workspace --manifest-path native/Cargo.toml
+```
+
+`Interop/LumaRecode.Native.csproj` loads the library from `artifacts/native/<arch>/`, and `LumaNativeLibraryDirectory` overrides that path. Without the file the application still starts, but the rules fall back to the managed implementation and `doctor` reports the core as not loaded.
+
+On macOS one command produces the core, the Swift package, the `.app` and the archive:
+
+```bash
+./app-macos/scripts/build-macos.sh --skip-dmg --test
+```
+
+It needs Xcode 27 and Swift 6, and stages `Libraries/` itself so Xcode and the shell cannot disagree about where the library is. `--skip-dmg` stops at the `.app`; `--test` runs the Swift tests.
 
 ### Build targets
 

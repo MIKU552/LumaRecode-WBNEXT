@@ -112,15 +112,15 @@ VideoToolbox 的共享档（HEVC + AAC）已在 macOS 流水线上真机编码�
 | 阶段 | 状态 | 说明 |
 | --- | --- | --- |
 | P0 基线与研究 | 部分完成 | 分支、工具链、依赖清单已建立；各后端公开资料研究待逐项补 |
-| P1 架构验证 | 部分验证 | 最小核心 + Windows/macOS 调用 + 启动骨架已就绪；Windows 调用与对照通过，macOS 构建与启动未验证 |
+| P1 架构验证 | 完成 | 最小核心 + Windows/macOS 两个宿主；Windows 侧 1881 项对照通过，macOS 侧构建、启动与转换均已在 CI 与真机跑通 |
 | P2 共享核心 | 完成（规则与执行抽象） | 模型、输出规则、时间轴、预设、能力、规划、缓存、安全、探测、元数据与执行抽象均已迁移；宿主全面接线由 P3 收口 |
 | P3 Windows 接入 | 完成（参数迁移） | 判定、校验、输入映射、色彩标签及其派生、编码器段、参数串、滤镜链拼接、GOP 间隔、HDR 元数据、软件色彩转换段与曲线/色调映射/VPP 段均已走原生桥；滤镜顺序与帧尺寸相关滤镜按设计留在宿主，因为它们依赖 RAW 显影、预览、动态照片与 GPU 通路等宿主阶段 |
 | P4 多厂商适配 | 完成（实机验证暂略） | 后端映射、支持矩阵、检测要求、运行时探测与厂商参数表均已接线；按用户要求不以实机硬件验证作为完成前提。VideoToolbox 的共享档已在 macOS 流水线实机验证 |
-| P5 macOS 应用 | 首条转换已跑通 | 打开文件、ffprobe 探测、核心归一化与真实流信息显示已完成；`convert` 用核心决定编码器、GOP、映射、参数、HDR 元数据 token、曲线 LUT 与色调映射，CI 里真实转出 SDR、10 位 HDR 与带 mastering display 的 PQ；曲线与 HDR→SDR 的链已生成并通过断言，但 Homebrew 的 FFmpeg 9 缺 zscale 与 libplacebo（lut3d 有），渲染在此环境被逐条明确拒绝；窗口里已能直接转换打开的文件（进度来自 FFmpeg 的 `-progress`，可取消）；预览画布与时间轴接上 AVFoundation 抽帧，可拖动定位；导出面板可选目录、命名并在覆盖前确认；共享档位走 VideoToolbox（参数由本宿主拼装，数值标注为未实测）；`doctor` 用 `execution.run` 逐步探测编码器与滤镜，是进度回调的第一个真实消费者 |
+| P5 macOS 应用 | 完成 | 预览与时间轴、播放、图片与动态照片导出、共享，以及 `convert`、`doctor`、`motionphoto`、`hdr10plus` 四个命令；构建、打包与真机运行均已验证 |
 | P6 高级媒体 | 部分完成 | 动态照片识别、内嵌视频提取（含 Ultra HDR 判定）已在 macOS 实现并有合成字节单测；HDR10+ 全通：SEI 读取与 `dhdr10-info` 文档生成在核心（`metadata.hdr10plus`、`metadata.hdr10plus_document`，逐位与逐帧测试），macOS 的 `hdr10plus` 用 ffprobe 取行并导出，CI 里用 x265 造片段做往返验证；RAW 显影的滤镜链进了核心（`plan.raw_filter`，顺序有测试），宿主侧的 RAW 解包与校准命令未做 |
 | P7 校准与优化 | 完成（预设候选除外） | 标识、策略、存储抽象、计划、带范围保护的删除、预算报告（`cache` 命令与 `doctor` 的缓存段）与长任务的取消/进度都已接线；预设候选需要实测吞吐，未开始 |
 | P8 发布准备 | 完成 | 四语文档与隐私说明就绪；按决定**不做代码签名**，发布页给出 SHA-256 供核对 |
-| P9 合并发布 | 完成 | 219 个提交以 `--no-ff` 并入 `main`，标签 `v5.0.0`，草稿 Release 含六个包与 `SHA256SUMS.txt`（不带签名） |
+| P9 合并发布 | 完成 | 219 个提交以 `--no-ff` 并入 `main`；随后修复了预览与启动问题，当前标签 `v5.1.1`，Release 已发布（六个包 + `SHA256SUMS.txt`，不带签名） |
 
 ### 与方案的已知偏差
 
@@ -288,15 +288,15 @@ records the others as "not run" rather than folding them into pass or fail.
 | Phase | State | Note |
 | --- | --- | --- |
 | P0 Baseline | Partial | Branch, toolchain and inventory exist; per-backend research remains |
-| P1 Architecture | Partly verified | Minimal core and both hosts exist; the Windows load and parity pass, the macOS build and launch do not |
+| P1 Architecture | Done | Minimal core plus both hosts; the Windows parity suite passes all 1881 comparisons, and the macOS build, launch and conversion run in CI and on real hardware |
 | P2 Shared core | Done (rules and execution seam) | Model, policy, timeline, presets, capability, planning, cache, safety, probe, metadata and the execution seam are migrated; host wiring closes under P3 |
 | P3 Windows integration | Done (parameters) | Decisions, validation, input mapping, color tags and their derivation, encoder block, parameter string, filter joining, the GOP interval, the HDR metadata parameters, the software colour tail and the curve/tone-map/VPP entries are bridged; the filter order and the frame-size filters stay in the host by design, because they depend on host stages such as RAW development, preview, motion photos and the GPU path |
 | P4 Multi-vendor | Done (hardware verification skipped) | Backend mapping, support matrix, detection requirements, runtime detection and vendor parameter tables are wired; real-device verification is not a completion requirement by request |
-| P5 macOS app | First conversion runs | Open, ffprobe probe, core normalization and real stream display work; `convert` takes encoder, GOP, mapping, parameters, the HDR metadata tokens, the curve LUT and the tone map from the core and produces SDR, 10-bit HDR and a PQ clip that keeps its mastering display in CI; the curve and HDR to SDR chains are built and asserted, but Homebrew's FFmpeg 9 has lut3d yet neither zscale nor libplacebo, so each render stops with a named refusal; the window can convert the open file directly (progress comes from FFmpeg's own `-progress` stream and the run can be cancelled); the preview canvas and timeline use AVFoundation stills and scrub; the export sheet picks the folder and name and confirms a replacement; share runs on VideoToolbox with host-built flags (the values are marked unmeasured); `doctor` probes encoders and filters through `execution.run`, the first real user of the progress sink |
+| P5 macOS app | Done | Preview and timeline, playback, stills and motion photos, share, and the four commands `convert`, `doctor`, `motionphoto` and `hdr10plus`; building, packaging and running on hardware are all verified |
 | P6 Advanced media | Partial | Motion photo recognition and extraction (with the Ultra HDR flag) are implemented on macOS and tested on composed bytes; HDR10+ is complete: the SEI reader and the `dhdr10-info` document builder are in the core (`metadata.hdr10plus`, `metadata.hdr10plus_document`, tested bit by bit and frame by frame), macOS exports it with `hdr10plus` from FFprobe's lines, and the pipeline round-trips a clip x265 built from that very document; the RAW development chain is in the core (`plan.raw_filter`, ordering tested) while the host-side demux and calibration commands are not |
 | P7 Calibration | Done except preset candidates | Identity, retention, the store seam, the plan, guarded deletion, the budget report (`cache` command and the cache section of `doctor`) and cancellation/progress for long runs are wired; preset candidates need measured throughput and have not started |
 | P8 Release prep | Done | Four-language docs and the privacy statement are in place; builds ship **unsigned** by decision, with a SHA-256 published for checking |
-| P9 Merge and release | Done | 219 commits merged with `--no-ff`, tag `v5.0.0`, and a draft release with six packages plus `SHA256SUMS.txt`, unsigned |
+| P9 Merge and release | Done | 219 commits merged with `--no-ff`; the preview and launch defects that followed are fixed, the current tag is `v5.1.1`, and the release is published with six packages plus `SHA256SUMS.txt`, unsigned |
 
 ### Known deviations
 
