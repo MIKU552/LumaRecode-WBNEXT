@@ -13,6 +13,8 @@ Video transcoding and color conversion for Windows 11, built with C# and .NET. L
 
 ## Features
 
+- Playback in the preview panel: the timeline follows the pointer, frames can be stepped,
+  and costs are in [preview](../preview.md).
 - Frame preview and trimming, HDR / SDR stills, and Android Motion Photos with a selected cover frame.
 - Quick share and Software archive presets for HEVC, AV1, and H.264, with MP4 / MKV output.
 - DJI D-Log M, Samsung Log, Mi-Log, Apple Log and Apple Log 2 to HLG HDR or Rec.709 SDR; HLG / PQ to SDR.

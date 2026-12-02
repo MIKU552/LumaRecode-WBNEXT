@@ -13,6 +13,8 @@ Herramienta de transcodificación de vídeo y conversión de color para Windows 
 
 ## Funciones
 
+- Reproducción en el panel de vista previa: la línea de tiempo sigue al puntero y los
+  fotogramas se avanzan de uno en uno. Costes en [vista previa](../preview.md).
 - Vista previa y recorte por fotogramas, imágenes HDR / SDR y fotos en movimiento de Android con portada seleccionada.
 - Preajustes de Compartir rápido y Archivo por software para HEVC, AV1 y H.264, con salida MP4 / MKV.
 - Conversión de DJI D-Log M, Samsung Log, Mi-Log, Apple Log y Apple Log 2 a HLG HDR o Rec.709 SDR; conversión de HLG / PQ a SDR.

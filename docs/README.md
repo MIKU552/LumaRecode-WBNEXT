@@ -17,6 +17,7 @@
 
 | 文档 | 内容 |
 | --- | --- |
+| [预览与播放](preview.md) | 时间轴索引、单帧取帧、缩略带与播放代理的代价 |
 | [色彩转换](color-conversion.md) | 相机曲线、动态 HDR 与 RAW 显影 |
 | [开发与分发](dependencies.md) | 构建、依赖、字体、Visual Studio 与单文件打包 |
 | [代码结构](architecture.md) | 模块、任务生命周期、线程与缓存 |
@@ -61,6 +62,7 @@ Each page below provides complete Chinese and English sections, selectable at th
 
 | Document | Contents |
 | --- | --- |
+| [Preview and playback](preview.md#english) | Timeline index, single-frame decoding, the strip and what a proxy costs |
 | [Color conversion](color-conversion.md#english) | Camera curves, dynamic HDR and RAW development |
 | [Development and distribution](dependencies.md#english) | Builds, dependencies, fonts, Visual Studio and single-file packaging |
 | [Architecture](architecture.md#english) | Modules, job lifetimes, threads and caches |

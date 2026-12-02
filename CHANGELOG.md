@@ -54,20 +54,18 @@
 - `tools/Update-ViewText.py` 已重新生成，新输入框与关闭按钮进入本地化表。
 - CI 增加一步：重新生成后与仓库不一致即失败，避免再发一个打不开的包。
 
+### 5.0.2
+
+- 启动失败时弹窗显示异常类型与消息，并写入 `%LOCALAPPDATA%\LumaRecode\error.log`：
+  窗口没出现的时候，程序至少要说出原因。
+- 发布包剔除调试符号（`*.pdb`），ZIP 里只剩可执行文件。
+
 ### 5.0.1
 
 - 修复：预览改版时漏掉两个按钮，启动过程按名字取控件后解引用空值，程序打不开。
   按钮已补回，按循环拼出的控件名改为缺失即跳过——单个控件缺失不该拖垮整个窗口。
 - 帧号输入接受「帧号」或 `00:01:23.12`；预览改为浮层，画面随窗口缩放，起止帧可就地设定。
 - 拖动时间轴按最近关键帧出图，松手后取精确帧。
-
-### 未发布
-
-- 预览改为浮层：画面随窗口缩放，时间轴紧贴其下，两个按钮把当前帧设为起始或末尾，
-  每个边界旁可输入 `00:01:23.12` 形式的时刻；动态照片的范围也移到这个面板里。
-- 帧号输入框接受「帧号」或「时间.帧」，不再是带上下箭头的数字框。
-- 色卡下方的警告改为自绘一行，图标与文字首行对齐。
-- 拖动时间轴时按最近关键帧出图，松手后再取精确帧；点击非输入区域会释放焦点。
 
 ### WBNEXT 5.0.0（首个发布）
 
@@ -354,6 +352,69 @@
 
 ## English
 
+### 5.1.1
+
+- Fixed: the play button started disabled and was only enabled once playback had worked,
+  which nothing could start. It is enabled with the timeline.
+- The strip is built on the first drag and says nothing in the status line; opening the
+  panel should be quiet.
+- A failed proxy leaves the button pressable and the reason on the status line.
+
+### 5.1.0
+
+- The panel plays: pause, resume, drag and step all drive the system player.
+- The original goes to the player first; a proxy is transcribed only when the player
+  refuses the format, copied without re-encoding when the file is already H.264 8-bit SDR.
+- Step moves by the timeline's own frame interval and keeps the player in step; without a
+  player the still and single-frame paths still answer.
+
+### 5.0.8
+
+- The window that decides "still dragging" went from 150 ms to 800 ms: a slow drag produces
+  a value every few hundred milliseconds, and each one was treated as a final request that
+  paid the full seek.
+- The strip starts after the first frame and keeps to two threads; it was why opening felt
+  slower.
+- Preview decoding uses four threads instead of two.
+
+### 5.0.7
+
+- The frame box has its own row; its header used to cover the set-start button.
+- Dragging uses a strip of stills: about 180 small frames in one pass, so a drag swaps a file
+  instead of decoding, and the exact frame is decoded on release.
+- Work that does not affect the picture left the drag path.
+
+### 5.0.6
+
+- The panel has an opaque surface and a stronger scrim; the page no longer shows through.
+- A drag renders at 512px without exact seeking; the status line carries the render time.
+- The frame-change guard is exception-safe, so a throw no longer disables the timeline.
+
+### 5.0.5
+
+- Fixed: the panel named no row, so it was laid out inside the 48px title row and collapsed to
+  nothing. It spans all three rows now.
+
+### 5.0.4
+
+- Fixed: the preview button read the toggle's checked state; it now opens and closes from the
+  panel's own visibility.
+
+### 5.0.3
+
+- Fixed: the frame box became a text field while the localisation table still addressed it as a
+  number box, and the unsupported pair threw inside the window's constructor. Text field headers
+  are supported now, and an unknown pair only writes to the debug log.
+- `tools/Update-ViewText.py` regenerated; the new inputs and the close button are in the table.
+- CI regenerates the table and fails when it drifts.
+
+### 5.0.2
+
+- A failed launch shows the exception type and message in a dialog and writes
+  `%LOCALAPPDATA%\LumaRecode\error.log`; if no window appears, the program should
+  at least say why.
+- The packages drop debug symbols, so the ZIP holds the executable alone.
+
 ### 5.0.1
 
 - Fixed: the preview rework dropped two buttons, and the startup wiring dereferenced the
@@ -362,16 +423,6 @@
 - The frame box takes a number or `00:01:23.12`; the preview is a panel that scales with the
   window and sets the range in place.
 - Dragging the timeline seeks to the nearest keyframe and asks for the exact frame on release.
-
-### Unreleased
-
-- The preview is a floating panel: the frame scales with the window, the timeline sits right
-  under it, two buttons set the current frame as start or end, and each edge takes a
-  `00:01:23.12` time beside its frame number. The motion-photo range moved into the same panel.
-- The frame box accepts a number or a `time.frame` value and is a text field, not a spinner.
-- The warning under the colour card is drawn as a row so the icon sits on the first text line.
-- Dragging the timeline seeks to the nearest keyframe and asks for the exact frame on release;
-  pressing outside a text field hands focus back.
 
 ### WBNEXT 5.0.0 (first release)
 
