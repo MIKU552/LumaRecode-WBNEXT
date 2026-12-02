@@ -14,7 +14,7 @@ C# / .NET で開発した Windows 11 向けの動画変換・色変換ツール�
 ## 主な機能
 
 - プレビューパネルでの再生：タイムラインはポインタに追従し、コマ送りもできます。
-  所要時間と制約は[プレビュー](../preview.md)にまとめています。
+  所要時間と制約は[プレビューと再生（中国語・英語）](../preview.md#english)にまとめています。
 - フレームプレビューとトリミング、HDR / SDR 画像、カバーフレームを指定した Android モーションフォト。
 - クイック共有・アーカイブ用プリセット。HEVC、AV1、H.264 と MP4 / MKV に対応。
 - DJI D-Log M、Samsung Log、Mi-Log、Apple Log、Apple Log 2 から HLG HDR / Rec.709 SDR への変換、HLG / PQ から SDR への変換。
