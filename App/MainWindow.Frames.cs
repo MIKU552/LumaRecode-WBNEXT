@@ -348,14 +348,14 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Builds the proxy in the background, then hands it to the player.</summary>
-    private async Task BuildProxyAsync(MediaInfo source, FrameTimeline timeline)
+    private async Task BuildProxyAsync(MediaInfo source, FrameTimeline timeline, bool startPlaying = false)
     {
         try
         {
             EnsurePlayer();
             Control<TextBlock>("PreviewStatus").Text = L.T("正在生成预览代理…");
             var built = await FrameProxy.CreateAsync(ConversionClient.Engine, ToolsObject(), source, timeline,
-                SelectedImageOptions(), 720);
+                SelectedImageOptions(), 540);
             if (!ReferenceEquals(sourceMedia, source) || player is null)
             {
                 built.Dispose();
@@ -367,6 +367,10 @@ public sealed partial class MainWindow
             Control<Button>("PlayPause").IsEnabled = true;
             Control<MediaPlayerElement>("PreviewPlayer").Visibility = Visibility.Visible;
             Control<Image>("FramePreview").Visibility = Visibility.Collapsed;
+            if (startPlaying)
+            {
+                TogglePlayback();
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception error)
@@ -384,7 +388,17 @@ public sealed partial class MainWindow
     private void TogglePlayback()
     {
         EnsurePlayer();
-        if (player?.PlaybackSession is not { } session || proxy is null)
+        if (proxy is null)
+        {
+            // First press pays for the proxy; until then scrubbing still works.
+            if (proxyBuild is null && sourceMedia is { } queued && frameTimeline is { } queuedTimeline)
+            {
+                Control<Button>("PlayPause").IsEnabled = false;
+                proxyBuild = BuildProxyAsync(queued, queuedTimeline, startPlaying: true);
+            }
+            return;
+        }
+        if (player?.PlaybackSession is not { } session)
         {
             return;
         }
@@ -644,10 +658,7 @@ public sealed partial class MainWindow
                     {
                         stripBuild = BuildStripAsync(source, stripTimeline);
                     }
-                    if (proxy is null && proxyBuild is null && frameTimeline is { } proxyTimeline)
-                    {
-                        proxyBuild = BuildProxyAsync(source, proxyTimeline);
-                    }
+
                 }, cancellation),
                 (error, cancellation) => OnPreviewUiAsync(() =>
                 {
